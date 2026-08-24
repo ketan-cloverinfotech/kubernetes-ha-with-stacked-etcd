@@ -1,0 +1,12 @@
+[Unit]
+Description=Kubernetes stacked-etcd snapshot backup
+After=network-online.target kubelet.service containerd.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/etcd-backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

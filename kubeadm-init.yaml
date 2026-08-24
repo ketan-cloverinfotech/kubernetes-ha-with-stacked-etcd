@@ -1,0 +1,101 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+localAPIEndpoint:
+  advertiseAddress: "192.168.244.135"
+  bindPort: 6443
+nodeRegistration:
+  name: "master-1"
+  criSocket: "unix:///run/containerd/containerd.sock"
+  imagePullPolicy: IfNotPresent
+  imagePullSerial: true
+skipPhases:
+  - addon/kube-proxy
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: "v1.35.6"
+controlPlaneEndpoint: "k8s-api.lab.local:6443"
+clusterName: "lab-ha"
+networking:
+  podSubnet: "10.244.0.0/16"
+  serviceSubnet: "10.96.0.0/12"
+  dnsDomain: "cluster.local"
+apiServer:
+  certSANs:
+    - "k8s-api.lab.local"
+    - "192.168.244.52"
+    - "192.168.244.135"
+    - "192.168.244.136"
+    - "192.168.244.51"
+  extraArgs:
+    - name: enable-aggregator-routing
+      value: "true"
+    - name: audit-policy-file
+      value: /etc/kubernetes/audit-policy.yaml
+    - name: audit-log-path
+      value: /var/log/kubernetes/audit/audit.log
+    - name: audit-log-maxage
+      value: "7"
+    - name: audit-log-maxbackup
+      value: "5"
+    - name: audit-log-maxsize
+      value: "50"
+  extraVolumes:
+    - name: audit-policy
+      hostPath: /etc/kubernetes/audit-policy.yaml
+      mountPath: /etc/kubernetes/audit-policy.yaml
+      readOnly: true
+      pathType: File
+    - name: audit-log
+      hostPath: /var/log/kubernetes/audit
+      mountPath: /var/log/kubernetes/audit
+      readOnly: false
+      pathType: DirectoryOrCreate
+etcd:
+  local:
+    dataDir: /var/lib/etcd
+    extraArgs:
+      - name: heartbeat-interval
+        value: "250"
+      - name: election-timeout
+        value: "2500"
+      - name: quota-backend-bytes
+        value: "2147483648"
+      - name: auto-compaction-mode
+        value: periodic
+      - name: auto-compaction-retention
+        value: "1h"
+proxy:
+  disabled: true
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+resolvConf: /run/systemd/resolve/resolv.conf
+maxPods: 60
+rotateCertificates: true
+serverTLSBootstrap: true
+systemReserved:
+  cpu: "200m"
+  memory: "256Mi"
+  ephemeral-storage: "1Gi"
+kubeReserved:
+  cpu: "300m"
+  memory: "512Mi"
+  ephemeral-storage: "1Gi"
+evictionHard:
+  memory.available: "300Mi"
+  nodefs.available: "10%"
+  nodefs.inodesFree: "5%"
+  imagefs.available: "15%"
+evictionSoft:
+  memory.available: "600Mi"
+  nodefs.available: "15%"
+  imagefs.available: "20%"
+evictionSoftGracePeriod:
+  memory.available: "1m30s"
+  nodefs.available: "2m"
+  imagefs.available: "2m"
+evictionMaxPodGracePeriod: 30
+shutdownGracePeriod: "30s"
+shutdownGracePeriodCriticalPods: "10s"
