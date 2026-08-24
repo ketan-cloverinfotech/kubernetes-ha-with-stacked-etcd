@@ -696,6 +696,9 @@ Comment describing the next action: **Find which approved Kubernetes IP belongs 
 
 ```bash
 for ipaddr in "${!NODE_BY_IP[@]}"; do
+# ! means only show keys 
+# without!  means values
+# @ all components 
 ```
 
 Loops over every IP key in the `NODE_BY_IP` associative array.
